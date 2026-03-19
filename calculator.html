@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>计算器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        }
+
+        .calculator {
+            background: #1e1e2e;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.3);
+            width: 320px;
+        }
+
+        .display {
+            background: #0f0f1a;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: right;
+        }
+
+        .display-input {
+            color: #a6adc8;
+            font-size: 16px;
+            min-height: 24px;
+            word-break: break-all;
+        }
+
+        .display-result {
+            color: #ffffff;
+            font-size: 36px;
+            font-weight: 300;
+            margin-top: 5px;
+        }
+
+        .size-inputs {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #313244;
+        }
+
+        .size-input-group {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .size-input-group label {
+            color: #6c7086;
+            font-size: 14px;
+        }
+
+        .size-input-group input {
+            flex: 1;
+            background: #313244;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 12px;
+            color: #cdd6f4;
+            font-size: 16px;
+            width: 60px;
+        }
+
+        .size-input-group input:focus {
+            outline: 2px solid #89b4fa;
+        }
+
+        .size-input-group input::placeholder {
+            color: #6c7086;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        button {
+            border: none;
+            border-radius: 12px;
+            padding: 16px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .btn-number {
+            background: #313244;
+            color: #cdd6f4;
+        }
+
+        .btn-number:hover {
+            background: #45475a;
+        }
+
+        .btn-operator {
+            background: #f9e2af;
+            color: #1e1e2e;
+            font-weight: 600;
+        }
+
+        .btn-operator:hover {
+            background: #f5c2e7;
+        }
+
+        .btn-equals {
+            background: #89b4fa;
+            color: #1e1e2e;
+            font-weight: 600;
+        }
+
+        .btn-equals:hover {
+            background: #b4befe;
+        }
+
+        .btn-clear {
+            background: #f38ba8;
+            color: #1e1e2e;
+            font-weight: 600;
+        }
+
+        .btn-clear:hover {
+            background: #eba0ac;
+        }
+
+        .btn-percent, .btn-negate {
+            background: #45475a;
+            color: #cdd6f4;
+        }
+
+        .btn-percent:hover, .btn-negate:hover {
+            background: #585b70;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="display">
+            <div class="display-input" id="displayInput"></div>
+            <div class="display-result" id="displayResult">0</div>
+            <div class="size-inputs">
+                <div class="size-input-group">
+                    <label>宽</label>
+                    <input type="text" id="widthInput" placeholder="0">
+                </div>
+                <div class="size-input-group">
+                    <label>高</label>
+                    <input type="text" id="heightInput" placeholder="0">
+                </div>
+            </div>
+        </div>
+        <div class="buttons">
+            <button class="btn-clear" onclick="clearAll()">C</button>
+            <button class="btn-negate" onclick="toggleSign()">±</button>
+            <button class="btn-percent" onclick="percent()">%</button>
+            <button class="btn-operator" onclick="setOperator('/')">÷</button>
+            
+            <button class="btn-number" onclick="appendNumber('7')">7</button>
+            <button class="btn-number" onclick="appendNumber('8')">8</button>
+            <button class="btn-number" onclick="appendNumber('9')">9</button>
+            <button class="btn-operator" onclick="setOperator('*')">×</button>
+            
+            <button class="btn-number" onclick="appendNumber('4')">4</button>
+            <button class="btn-number" onclick="appendNumber('5')">5</button>
+            <button class="btn-number" onclick="appendNumber('6')">6</button>
+            <button class="btn-operator" onclick="setOperator('-')">−</button>
+            
+            <button class="btn-number" onclick="appendNumber('1')">1</button>
+            <button class="btn-number" onclick="appendNumber('2')">2</button>
+            <button class="btn-number" onclick="appendNumber('3')">3</button>
+            <button class="btn-operator" onclick="setOperator('+')">+</button>
+            
+            <button class="btn-number" onclick="appendNumber('0')" style="grid-column: span 2;">0</button>
+            <button class="btn-number" onclick="appendDecimal()">.</button>
+            <button class="btn-equals" onclick="calculate()">=</button>
+        </div>
+    </div>
+
+    <script>
+        let currentInput = '0';
+        let previousInput = '';
+        let operator = null;
+        let shouldResetScreen = false;
+
+        const displayInput = document.getElementById('displayInput');
+        const displayResult = document.getElementById('displayResult');
+
+        function updateDisplay() {
+            displayResult.textContent = currentInput;
+            
+            let expression = '';
+            if (previousInput && operator) {
+                expression = `${previousInput} ${getOperatorSymbol(operator)}`;
+            }
+            displayInput.textContent = expression;
+        }
+
+        function getOperatorSymbol(op) {
+            const symbols = {
+                '+': '+',
+                '-': '−',
+                '*': '×',
+                '/': '÷'
+            };
+            return symbols[op] || op;
+        }
+
+        function appendNumber(num) {
+            if (shouldResetScreen) {
+                currentInput = '';
+                shouldResetScreen = false;
+            }
+            
+            if (num === '0' && currentInput === '0') return;
+            if (currentInput === '0' && num !== '0') {
+                currentInput = num;
+            } else {
+                // 限制数字长度
+                if (currentInput.length < 16) {
+                    currentInput += num;
+                }
+            }
+            updateDisplay();
+        }
+
+        function appendDecimal() {
+            if (shouldResetScreen) {
+                currentInput = '0';
+                shouldResetScreen = false;
+            }
+            
+            if (!currentInput.includes('.')) {
+                currentInput += '.';
+            }
+            updateDisplay();
+        }
+
+        function setOperator(op) {
+            if (operator && !shouldResetScreen) {
+                calculate();
+            }
+            previousInput = currentInput;
+            operator = op;
+            shouldResetScreen = true;
+            updateDisplay();
+        }
+
+        function calculate() {
+            if (!operator || previousInput === '') return;
+            
+            let result;
+            const prev = parseFloat(previousInput);
+            const current = parseFloat(currentInput);
+
+            let widthInput = document.getElementById('widthInput').value;
+            let heightInput = document.getElementById('heightInput').value;
+            
+            switch (operator) {
+                case '+':
+                    result = prev + current;
+                    break;
+                case '-':
+                    result = prev - current;
+                    break;
+                case '*':
+                    let p = 0 ;
+                    if(widthInput.includes("-")){
+                        widthInput = widthInput.replace("-","");
+                        p = prev-parseFloat(widthInput);
+                    }else if(widthInput.includes("+")){
+                        widthInput = widthInput.replace("+","");
+                        p = prev+parseFloat(widthInput);
+                    }
+
+                    let c = 0 ;
+                    if(heightInput.includes("-")){
+                        heightInput = heightInput.replace("-","");
+                        c = current-parseFloat(heightInput);
+                    }else if(heightInput.includes("+")){
+                        heightInput = heightInput.replace("+","");
+                        c = current+parseFloat(heightInput);
+                    }
+                    //result = prev * current;
+                    result = p+"*"+c;
+                    break;
+                case '/':
+                    if (current === 0) {
+                        alert('不能除以零！');
+                        return;
+                    }
+                    result = prev / current;
+                    break;
+                default:
+                    return;
+            }
+            
+            // 处理浮点数精度问题
+            // if (!Number.isInteger(result)) {
+            //     result = parseFloat(result.toFixed(10));
+            // }
+            
+            currentInput = result.toString();
+            operator = null;
+            previousInput = '';
+            shouldResetScreen = true;
+            updateDisplay();
+        }
+
+        function clearAll() {
+            currentInput = '0';
+            previousInput = '';
+            operator = null;
+            shouldResetScreen = false;
+            updateDisplay();
+        }
+
+        function toggleSign() {
+            if (currentInput === '0') return;
+            if (currentInput.startsWith('-')) {
+                currentInput = currentInput.slice(1);
+            } else {
+                currentInput = '-' + currentInput;
+            }
+            updateDisplay();
+        }
+
+        function percent() {
+            currentInput = (parseFloat(currentInput) / 100).toString();
+            updateDisplay();
+        }
+
+        function updateSize() {
+            // 可以在这里添加基于宽高的计算逻辑
+            // 目前只是显示，可扩展
+        }
+
+        // 键盘支持
+        document.addEventListener('keydown', (e) => {
+            if(e.target.id === 'widthInput' || e.target.id === 'heightInput'){
+                return ;
+            }
+            if (e.key >= '0' && e.key <= '9') {
+                appendNumber(e.key);
+            } else if (e.key === '.') {
+                appendDecimal();
+            } else if (e.key === '+') {
+                setOperator('+');
+            } else if (e.key === '-') {
+                setOperator('-');
+            } else if (e.key === '*') {
+                setOperator('*');
+            } else if (e.key === '/') {
+                e.preventDefault();
+                setOperator('/');
+            } else if (e.key === 'Enter' || e.key === '=') {
+                e.preventDefault();
+                calculate();
+            } else if (e.key === 'Escape') {
+                clearAll();
+            } else if (e.key === 'Backspace') {
+                if (currentInput.length > 1) {
+                    currentInput = currentInput.slice(0, -1);
+                } else {
+                    currentInput = '0';
+                }
+                updateDisplay();
+            }
+        });
+    </script>
+</body>
+</html>
